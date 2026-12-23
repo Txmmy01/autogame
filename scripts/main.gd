@@ -59,6 +59,14 @@ func _build_environment() -> void:
 	ground.material_override = grass
 	ground.position.y = -0.22
 	add_child(ground)
+	var ground_body := StaticBody3D.new()
+	var ground_collision := CollisionShape3D.new()
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = Vector3(700, 0.4, 700)
+	ground_collision.shape = ground_shape
+	ground_body.add_child(ground_collision)
+	ground_body.position.y = -0.42
+	add_child(ground_body)
 
 func _build_track() -> void:
 	var road_mat := StandardMaterial3D.new()
@@ -103,6 +111,11 @@ func _build_car() -> void:
 	car = CarController.new()
 	car.name = "PlayerCar"
 	car.position = Vector3(0, 1.1, -4)
+	var car_collision := CollisionShape3D.new()
+	var car_shape := BoxShape3D.new()
+	car_shape.size = Vector3(1.9, 1.0, 3.8)
+	car_collision.shape = car_shape
+	car.add_child(car_collision)
 	add_child(car)
 
 	var body_mat := StandardMaterial3D.new()
