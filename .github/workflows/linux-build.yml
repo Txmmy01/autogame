@@ -1,0 +1,48 @@
+name: Linux Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Godot and export templates
+        run: |
+          GODOT_VERSION="4.3"
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O godot.zip
+          unzip -q godot.zip -d godot-bin
+          sudo install godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          unzip -q templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+      - name: Export Linux x86_64
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release "Linux/X11" build/Autogame.x86_64
+          cp project.godot build/
+          cp -r scenes scripts build/
+          tar -czf Autogame-linux-x86_64.tar.gz -C build .
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Autogame-linux-x86_64
+          path: Autogame-linux-x86_64.tar.gz
+          if-no-files-found: error
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Autogame-linux-x86_64.tar.gz
+          generate_release_notes: true
